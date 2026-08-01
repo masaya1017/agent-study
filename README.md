@@ -7,8 +7,6 @@
 ```text
 sample-project/
 ├── README.md
-├── 参考/
-│   └── 標準ディレクトリ.md
 ├── .claude/
 │   ├── skills/
 │   │   ├── sales-visualize/
@@ -17,17 +15,28 @@ sample-project/
 │   │   └── competitive-analysis/
 │   └── agents/
 │       └── competitor-research.md
+├── 手順書/
+│   ├── Windowsユーザー向け_ClaudeCode導入手順.md
+│   ├── WSL2ユーザー向け_ClaudeCode導入手順.md
+│   ├── VSCodeユーザー向け_基本操作手順.md
+│   ├── GitHubユーザー向け基本操作手順.md
+│   └── 参考/
+│       └── 標準ディレクトリ.md
 ├── 売上管理/
 │   ├── input/売上データ.csv
-│   └── output/売上ダッシュボード_20260801.html
+│   └── output/.gitignore
 ├── 商談管理/
 │   ├── input/文字起こし_20260710_株式会社アルファ商事_初回ヒアリング.txt
-│   └── output/商談サマリー_株式会社アルファ商事_20260710.md
-└── 競合分析/
-    └── output/競合分析_コンサル業界_20260801.md
+│   └── output/.gitignore
+├── 競合分析/
+│   └── output/.gitignore
+└── sample/
+    ├── 売上管理/売上ダッシュボード_20260801.html
+    ├── 商談管理/商談サマリー_株式会社アルファ商事_20260710.md
+    └── 競合分析/競合分析_コンサル業界_20260801.md
 ```
 
-`input/` にデータを置き、`output/` に成果物が出る、という形をすべてのドメインで統一しています。
+`input/` にデータを置き、`output/` にスキル実行時の成果物が出る、という形をすべてのドメインで統一しています。`output/` 配下は実行のたびに内容が変わるためGit管理の対象外(`.gitignore`でフォルダだけを維持)にしており、動作確認済みの完成イメージはリポジトリ上で参照できるよう `sample/` 配下に分野別へ格納しています。
 
 ## 一覧(Input / 処理 / Output)
 
@@ -38,6 +47,8 @@ sample-project/
 | Skill | `deepresearch` | 調査したいテーマ・企業名・製品名など | 切り口の異なる複数クエリでWeb検索→重要ページをWebFetchで精読→複数ソースで事実を裏取り | 出典付きの調査サマリー(チャット回答、または呼び出し元スキルへの入力として渡される) |
 | Skill | `competitive-analysis` | 比較したい競合企業名(+比較基準となる自社/支援先の情報) | 競合ごとに`deepresearch`を実行(概要・強み・弱み・価格帯・直近の動きを共通観点で収集)→比較表と総合所感にまとめる | `output/競合分析_<対象>_<日付>.md`(比較表+各社詳細+総合所感+参考ソース) |
 | Agent | `competitor-research` | 調査・競合比較の依頼一式 | `deepresearch`と`competitive-analysis`をSkillツールで呼び出して一連の作業を独立して実行 | 上記スキルと同じ成果物ファイル+要点(3〜5行)の報告 |
+
+Output列のパスは実行時に各`output/`フォルダへ生成される想定のファイルです。`output/`自体はGit管理対象外のため、リポジトリ上で完成イメージを見たい場合は`sample/`配下の同名ファイルを参照してください。
 
 ## 呼び出し方
 
