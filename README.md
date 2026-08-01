@@ -1,6 +1,6 @@
-# sample-project: Claude Codeの「スキル」「エージェント」デモ
+# sample-project: Claude Codeの「スキル」デモ
 
-本プロジェクトは、勉強会「AI-Native自己組織化」第4回のデモ用サンプルです。`.claude/skills/` に定義したスキルと `.claude/agents/` に定義したサブエージェントが、それぞれ何を入力とし、何を処理し、何を出力するのかをまとめています。
+本プロジェクトは、勉強会「AI-Native自己組織化」第4回のデモ用サンプルです。`.claude/skills/` に定義したスキルが、それぞれ何を入力とし、何を処理し、何を出力するのかをまとめています。
 
 ## フォルダ構成
 
@@ -8,13 +8,10 @@
 sample-project/
 ├── README.md
 ├── .claude/
-│   ├── skills/
-│   │   ├── company-financial-analysis/
-│   │   ├── competitive-analysis/
-│   │   ├── deal-call-summary/
-│   │   └── deepresearch/
-│   └── agents/
-│       └── competitor-research.md
+│   └── skills/
+│       ├── company-financial-analysis/
+│       ├── deal-call-summary/
+│       └── deepresearch/
 ├── 手順書/
 │   ├── Windowsユーザー向け_ClaudeCode導入手順.md
 │   ├── WSL2ユーザー向け_ClaudeCode導入手順.md
@@ -25,7 +22,7 @@ sample-project/
 ├── 商談管理/
 │   ├── input/文字起こし_20260710_株式会社アルファ商事_初回ヒアリング.txt
 │   └── output/.gitignore
-├── 競合分析/
+├── 調査/
 │   └── output/.gitignore
 ├── 企業分析/
 │   ├── input/                         # 有価証券報告書・決算短信などのPDF
@@ -33,7 +30,7 @@ sample-project/
 │   └── output/                        # 財務分析レポート
 └── sample/
     ├── 商談管理/商談サマリー_株式会社アルファ商事_20260710.md
-    ├── 競合分析/競合分析_コンサル業界_20260801.md
+    ├── 調査/調査サマリー_フロンティアモデルの動向_20260802.md
     └── 企業分析/旭化成_財務分析レポート_20260802.html
 ```
 
@@ -45,9 +42,7 @@ sample-project/
 |---|---|---|---|---|
 | Skill | `company-financial-analysis` | 企業名、または `企業分析/input/*.pdf`(有価証券報告書・決算短信・決算説明会資料など) | IR公式サイトやEDINETから一次情報を取得→経営指標・財務三表をCSV化→グラフと文章で業績・セグメント・強み/懸念点を分析 | `企業分析/中間/<企業名>_*.csv` + `企業分析/output/<企業名>_財務分析レポート_<日付>.html` |
 | Skill | `deal-call-summary` | `商談管理/input/*.txt`(話者名・タイムスタンプ付きの商談文字起こし) | 文字起こし全文を読み込み、①アクションアイテム②フォローアップメール下書き③社内サマリーを抽出・生成(スクリプトは使わずClaudeが直接読解) | `商談管理/output/商談サマリー_<顧客名>_<日付>.md` |
-| Skill | `deepresearch` | 調査したいテーマ・企業名・製品名など | 切り口の異なる複数クエリでWeb検索→重要ページをWebFetchで精読→複数ソースで事実を裏取り | 出典付きの調査サマリー(チャット回答、または呼び出し元スキルへの入力として渡される) |
-| Skill | `competitive-analysis` | 比較したい競合企業名(+比較基準となる自社/支援先の情報) | 競合ごとに`deepresearch`を実行(概要・強み・弱み・価格帯・直近の動きを共通観点で収集)→比較表と総合所感にまとめる | `output/競合分析_<対象>_<日付>.md`(比較表+各社詳細+総合所感+参考ソース) |
-| Agent | `competitor-research` | 調査・競合比較の依頼一式 | `deepresearch`と`competitive-analysis`をSkillツールで呼び出して一連の作業を独立して実行 | 上記スキルと同じ成果物ファイル+要点(3〜5行)の報告 |
+| Skill | `deepresearch` | 調査したいテーマ・企業名・製品名など | 切り口の異なる複数クエリでWeb検索→重要ページをWebFetchで精読→複数ソースで事実を裏取り | 出典付きの調査サマリー(チャット回答、または `調査/output/調査サマリー_<テーマ>_<日付>.md`) |
 
 Output列のパスは、スキル実行時の標準的な保存先です。完成イメージを見たい場合は `sample/` 配下のファイルを参照してください。
 
@@ -73,10 +68,11 @@ Output列のパスは、スキル実行時の標準的な保存先です。完�
 
 対象ファイルを省略した場合は `商談管理/input/` 配下の文字起こしが自動的に使われる。
 
-### 競合分析(`deepresearch` / `competitive-analysis` / `competitor-research`)
+### 調査(`deepresearch`)
 
-- 「〜について詳しく調べて」「〜をリサーチして」「〜についてdeep researchして」→ `deepresearch` 単体が動く
-- 「競合分析して」「〜と競合他社を比較して」「バトルカード作って」「競合の動向を調べて」→ `competitive-analysis`(内部で`deepresearch`を使用)が動く
-- 「競合分析をこのエージェントに任せたい」「この企業についてdeep researchしてほしい」のように、調査・分析作業をメインの会話から切り離して独立実行させたい場合は、Agentツールで `competitor-research` を指定して呼び出す。
+- 「〜について詳しく調べて」
+- 「〜をリサーチして」
+- 「〜についてdeep researchして」
+- 「〜の最新動向を徹底的に調査して」
 
-比較対象の競合名を省略した場合、`商談管理/` のメモ・文字起こしなど直近の文脈から候補を拾うが、特定できなければユーザーに確認が入る。
+対象を複数の観点と情報源から調査し、重要な事実の裏取り、未確認情報、参考ソースを含む調査サマリーを作成する。
