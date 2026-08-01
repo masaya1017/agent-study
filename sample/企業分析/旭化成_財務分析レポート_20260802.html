@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旭化成株式会社 財務分析レポート</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface-1:      #fcfcfb;
+    --page:           #f9f9f7;
+    --text-primary:   #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted:     #898781;
+    --gridline:       #e1e0d9;
+    --baseline:       #c3c2b7;
+    --border:         rgba(11,11,11,0.10);
+    --good:           #006300;
+    --bad:            #d03b3b;
+    --series-1: #2a78d6; /* blue */
+    --series-2: #eb6834; /* orange */
+    --series-3: #1baf7a; /* aqua */
+    --series-4: #eda100; /* yellow */
+    --series-5: #e87ba4; /* magenta */
+    --series-6: #008300; /* green */
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface-1:      #1a1a19;
+      --page:           #0d0d0d;
+      --text-primary:   #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted:     #898781;
+      --gridline:       #2c2c2a;
+      --baseline:       #383835;
+      --border:         rgba(255,255,255,0.10);
+      --good:           #0ca30c;
+      --bad:            #e66767;
+      --series-1: #3987e5;
+      --series-2: #d95926;
+      --series-3: #199e70;
+      --series-4: #c98500;
+      --series-5: #d55181;
+      --series-6: #008300;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page:           #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --baseline:       #383835;
+    --border:         rgba(255,255,255,0.10);
+    --good:           #0ca30c;
+    --bad:            #e66767;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --series-5: #d55181;
+    --series-6: #008300;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+  header.page-head { margin-bottom: 28px; }
+  header.page-head h1 { font-size: 1.6rem; margin: 0 0 6px; }
+  header.page-head p { margin: 2px 0; color: var(--text-secondary); font-size: 0.9rem; }
+
+  section { margin-bottom: 40px; }
+  section > h2 {
+    font-size: 1.15rem;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card {
+    background: var(--surface-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+  }
+
+  /* stat tiles */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .label { font-size: 0.78rem; color: var(--text-secondary); margin-bottom: 6px; }
+  .tile .value { font-size: 1.5rem; font-weight: 600; }
+  .tile .delta { font-size: 0.8rem; margin-top: 4px; }
+  .delta.up { color: var(--good); }
+  .delta.down { color: var(--bad); }
+  .delta.flat { color: var(--text-muted); }
+
+  .chart-grid { display: grid; grid-template-columns: 1fr; gap: 24px; }
+  .chart-grid.two { grid-template-columns: 1fr; }
+  @media (min-width: 800px) {
+    .chart-grid.two { grid-template-columns: 1fr 1fr; }
+  }
+  .chart-box svg { width: 100%; height: auto; display: block; }
+  .chart-title { font-size: 0.92rem; font-weight: 600; margin: 0 0 2px; }
+  .chart-sub { font-size: 0.78rem; color: var(--text-muted); margin: 0 0 10px; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 4px; font-size: 0.8rem; color: var(--text-secondary); }
+  .legend .key { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+  .gridline { stroke: var(--gridline); stroke-width: 1; }
+  .baseline-line { stroke: var(--baseline); stroke-width: 1; }
+  .axis-label { fill: var(--text-muted); font-size: 10.5px; }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: var(--text-primary);
+    color: var(--surface-1);
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.76rem;
+    line-height: 1.5;
+    opacity: 0;
+    transform: translate(-50%, -100%);
+    transition: opacity 0.08s;
+    z-index: 50;
+    white-space: nowrap;
+  }
+  .tooltip.show { opacity: 1; }
+
+  .table-toggle {
+    font-size: 0.76rem;
+    color: var(--text-secondary);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 10px;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+  .table-toggle:hover { color: var(--text-primary); }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+    margin-top: 10px;
+    display: none;
+  }
+  table.data-table.show { display: table; }
+  table.data-table th, table.data-table td {
+    border-bottom: 1px solid var(--gridline);
+    padding: 5px 8px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  table.data-table th:first-child, table.data-table td:first-child { text-align: left; font-variant-numeric: normal; }
+  table.data-table th { color: var(--text-secondary); font-weight: 600; }
+
+  .analysis h3 { font-size: 1rem; margin: 22px 0 8px; }
+  .analysis h3:first-child { margin-top: 0; }
+  .analysis p { margin: 0 0 10px; color: var(--text-primary); }
+  .analysis ul { margin: 0 0 10px; padding-left: 20px; }
+  .analysis li { margin-bottom: 4px; }
+  .callout {
+    display: flex; gap: 10px; align-items: flex-start;
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px 14px; margin: 10px 0;
+    font-size: 0.88rem;
+  }
+  .callout.strength { border-left: 3px solid var(--series-3); }
+  .callout.risk { border-left: 3px solid var(--series-2); }
+
+  .seg-table { width:100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 4px; }
+  .seg-table th, .seg-table td { padding: 7px 10px; border-bottom: 1px solid var(--gridline); text-align: right; font-variant-numeric: tabular-nums; }
+  .seg-table th:first-child, .seg-table td:first-child { text-align: left; font-variant-numeric: normal; }
+  .seg-table th { color: var(--text-secondary); font-weight: 600; }
+  .seg-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; }
+
+  footer.src { border-top: 1px solid var(--border); padding-top: 16px; margin-top: 40px; font-size: 0.78rem; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="page-head">
+  <h1>旭化成株式会社 財務分析レポート</h1>
+  <p>証券コード 3407 / EDINETコード E00877　|　対象期間：第131期〜第135期（2022年3月期〜2026年3月期、連結）</p>
+  <p>作成日：2026年8月2日　|　データ出典：有価証券報告書 第135期（2026年6月24日提出）</p>
+</header>
+
+<section id="summary">
+  <h2>サマリー（第135期 2026年3月期）</h2>
+  <div class="tiles" id="tiles"></div>
+</section>
+
+<section id="trend">
+  <h2>経営指標の推移（5ヵ年）</h2>
+  <div class="chart-grid two">
+    <div class="card chart-box">
+      <p class="chart-title">売上高の推移</p>
+      <p class="chart-sub">単位：億円</p>
+      <div id="chart-revenue"></div>
+    </div>
+    <div class="card chart-box">
+      <p class="chart-title">利益指標の推移</p>
+      <p class="chart-sub">単位：億円　経常利益・親会社株主に帰属する当期純利益・包括利益</p>
+      <div id="chart-profit"></div>
+    </div>
+  </div>
+  <div class="chart-grid two" style="margin-top:24px;">
+    <div class="card chart-box">
+      <p class="chart-title">ROE・自己資本比率の推移</p>
+      <p class="chart-sub">単位：%</p>
+      <div id="chart-roe"></div>
+    </div>
+    <div class="card chart-box">
+      <p class="chart-title">キャッシュ・フローの推移（2期比較）</p>
+      <p class="chart-sub">単位：億円　営業・投資・財務活動によるキャッシュ・フロー</p>
+      <div id="chart-cf"></div>
+    </div>
+  </div>
+</section>
+
+<section id="bs">
+  <h2>貸借対照表の構成（2期比較）</h2>
+  <div class="chart-grid two">
+    <div class="card chart-box">
+      <p class="chart-title">資産の内訳</p>
+      <p class="chart-sub">単位：億円</p>
+      <div id="chart-bs-assets"></div>
+    </div>
+    <div class="card chart-box">
+      <p class="chart-title">負債・純資産の内訳</p>
+      <p class="chart-sub">単位：億円</p>
+      <div id="chart-bs-liab"></div>
+    </div>
+  </div>
+</section>
+
+<section id="segment">
+  <h2>セグメント別動向（2期比較）</h2>
+  <div class="chart-grid two">
+    <div class="card chart-box">
+      <p class="chart-title">セグメント別売上高</p>
+      <p class="chart-sub">単位：億円（外部顧客への売上高）</p>
+      <div id="chart-seg-rev"></div>
+    </div>
+    <div class="card chart-box">
+      <p class="chart-title">セグメント別営業損益</p>
+      <p class="chart-sub">単位：億円</p>
+      <div id="chart-seg-profit"></div>
+    </div>
+  </div>
+</section>
+
+<section id="analysis">
+  <h2>企業分析</h2>
+  <div class="card analysis">
+
+    <h3>事業概要</h3>
+    <p>旭化成グループは持株会社体制のもと、関係会社346社（2026年3月期）で構成され、事業は<strong>ヘルスケア</strong>（医薬・ライフサイエンス・クリティカルケア）、<strong>住宅</strong>（戸建・集合住宅、リフォーム、米国・豪州住宅事業）、<strong>マテリアル</strong>（石油化学、電子材料、繊維、バッテリーセパレータ等）の3セグメント構成。2012年のZOLL Medical（クリティカルケア）、2015年のPolypore（バッテリーセパレータ）、2018年のSage Automotive、2020年のVeloxis Pharmaceuticals、2024年のCalliditas Therapeuticsなど、M&Aにより事業ポートフォリオを拡張してきた一方、直近はメタクリル酸メチル(MMA)事業撤退決定（2025年5月）、鉛蓄電池用セパレータ「Daramic」事業譲渡（2025年12月）、UVC LED事業終了決定（2026年3月）など、収益性の低い事業の整理・撤退を継続的に進めている。</p>
+
+    <h3>業績分析</h3>
+    <p>売上高は第132期（2023年3月期）以降、円安や価格改定を背景に増収基調が続き、第135期（2026年3月期）は3兆745億円（前期比+1.2%）。一方、利益は為替やコスト環境、事業構造の影響を受けて変動が大きく、第132期はPolypore International, LPののれん減損等により親会社株主に帰属する当期純利益が918億円の損失に転落した。第133期以降は回復し、第135期は経常利益2,304億円（同+19.1%）、親会社株主に帰属する当期純利益1,588億円（同+17.6%）と2期連続の増益。ROEは8.0%（同+0.6pt）、自己資本比率は50.5%（同+4.2pt）と、直近5期で最も高い水準まで財務健全性が改善している。</p>
+
+    <h3>セグメント動向</h3>
+    <p>2期比較では、<strong>ヘルスケア</strong>が売上高664,146百万円（同+7.8%）、セグメント利益834億円（同+30.3%）と大きく伸長。<strong>住宅</strong>も売上高1兆774億円（同+4.0%）、セグメント利益998億円（同+4.0%）と底堅い。一方で<strong>マテリアル</strong>は売上高1兆306億円（同▲4.6%）、セグメント利益683億円（同▲14.5%）と減収減益。石油化学関連製品やセパレータ事業の市況低迷に加え、事業構造改善費用が478億円（前期184億円）とほぼ倍増しており、事業再編コストが利益を圧迫している。</p>
+
+    <table class="seg-table">
+      <thead><tr><th>セグメント</th><th>売上高 前期</th><th>売上高 当期</th><th>増減率</th><th>営業利益 前期</th><th>営業利益 当期</th><th>増減率</th></tr></thead>
+      <tbody id="seg-table-body"></tbody>
+    </table>
+
+    <h3>キャッシュ・フロー</h3>
+    <p>営業活動によるキャッシュ・フローは3,031億円（前期3,015億円）とほぼ横ばいで安定的に稼得。投資活動によるキャッシュ・フローは▲1,069億円で、前期（▲3,812億円、Calliditas Therapeutics買収等の大型投資を含む）から大幅に流出が縮小した。財務活動によるキャッシュ・フローは▲2,454億円となり、前期の+1,446億円（社債発行・借入増加）からマイナスに転じている。これは短期借入金・コマーシャルペーパーの返済や社債償還が先行したためで、財務健全性改善（自己資本比率+4.2pt）と符合する動き。</p>
+
+    <h3>強み・懸念点</h3>
+    <div class="callout strength"><span>💪</span><div><strong>強み：</strong>ヘルスケア・住宅・マテリアルの3本柱によるポートフォリオ分散と、ヘルスケア事業の高い成長性・収益性。自己資本比率50.5%、営業CF3,000億円規模の安定したキャッシュ創出力による財務基盤の強さ。</div></div>
+    <div class="callout risk"><span>⚠</span><div><strong>懸念点：</strong>マテリアルセグメントの市況低迷と収益性低下、事業構造改善費用の増加（478億円）。事業撤退・譲渡が相次いでおり、ポートフォリオ再編を計画通り実行できるかが今後の焦点。海外売上比率が高く為替変動の影響を受けやすい点にも留意が必要。</div></div>
+
+    <h3>総括</h3>
+    <p>第135期（2026年3月期）は増収増益に加えROE・自己資本比率が改善し、財務体質は5ヵ年で最良の水準にある。成長を牽引しているのはヘルスケアと住宅であり、マテリアル事業の構造改革（MMA撤退、UVC LED終了、Daramic譲渡等）の進捗と収益性回復が、次期以降の業績を左右する主要な着眼点となる。</p>
+  </div>
+</section>
+
+<footer class="src">
+  出典：旭化成株式会社 有価証券報告書 第135期（自 2025年4月1日 至 2026年3月31日、2026年6月24日提出）「第１ 企業の概況」「経理の状況」「セグメント情報」。データは企業分析/中間フォルダのCSV（経営指標・B/S・P/L・C/S）を統合して作成。
+</footer>
+
+</div>
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const NS = "http://www.w3.org/2000/svg";
+  const tooltip = document.getElementById("tooltip");
+
+  function showTooltip(evt, html) {
+    tooltip.innerHTML = html;
+    tooltip.style.left = evt.clientX + "px";
+    tooltip.style.top = (evt.clientY - 10) + "px";
+    tooltip.classList.add("show");
+  }
+  function moveTooltip(evt) {
+    tooltip.style.left = evt.clientX + "px";
+    tooltip.style.top = (evt.clientY - 10) + "px";
+  }
+  function hideTooltip() { tooltip.classList.remove("show"); }
+
+  function svgEl(tag, attrs) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  function niceNum(x, round) {
+    if (x === 0) return 1;
+    const exp = Math.floor(Math.log10(Math.abs(x)));
+    const f = Math.abs(x) / Math.pow(10, exp);
+    let nf;
+    if (round) { nf = f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10; }
+    else { nf = f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10; }
+    return nf * Math.pow(10, exp);
+  }
+
+  function niceScale(minVal, maxVal, ticks) {
+    let min = Math.min(0, minVal), max = Math.max(0, maxVal);
+    if (min === max) { max = min + 1; }
+    const range = niceNum(max - min, false);
+    const step = niceNum(range / ticks, true);
+    return { min: Math.floor(min / step) * step, max: Math.ceil(max / step) * step, step };
+  }
+
+  function fmtInt(v) { return Math.round(v).toLocaleString("ja-JP"); }
+  function okuFmt(millionYen) { return fmtInt(millionYen / 100) + "億円"; }
+  function pctFmt(v) { return v.toFixed(1) + "%"; }
+
+  function legend(container, series) {
+    const div = document.createElement("div");
+    div.className = "legend";
+    series.forEach(s => {
+      const key = document.createElement("span");
+      key.className = "key";
+      key.innerHTML = `<span class="dot" style="background:${s.color}"></span>${s.name}`;
+      div.appendChild(key);
+    });
+    container.appendChild(div);
+  }
+
+  function addTableToggle(container, labels, series, formatter) {
+    const btn = document.createElement("button");
+    btn.className = "table-toggle";
+    btn.textContent = "表で見る";
+    const table = document.createElement("table");
+    table.className = "data-table";
+    const thead = document.createElement("tr");
+    thead.innerHTML = "<th>項目</th>" + labels.map(l => `<th>${l}</th>`).join("");
+    table.appendChild(thead);
+    series.forEach(s => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${s.name}</td>` + s.values.map(v => `<td>${v === null || v === undefined ? "―" : formatter(v)}</td>`).join("");
+      table.appendChild(tr);
+    });
+    btn.addEventListener("click", () => {
+      table.classList.toggle("show");
+      btn.textContent = table.classList.contains("show") ? "グラフに戻る" : "表で見る";
+    });
+    container.appendChild(btn);
+    container.appendChild(table);
+  }
+
+  // ---------- Line chart ----------
+  function renderLineChart(id, { labels, series, formatter }) {
+    const container = document.getElementById(id);
+    const width = 640, height = 300;
+    const mL = 56, mR = 16, mT = 16, mB = 30;
+    const plotW = width - mL - mR, plotH = height - mT - mB;
+    const allVals = series.flatMap(s => s.values);
+    const { min, max, step } = niceScale(Math.min(...allVals), Math.max(...allVals), 4);
+    const yScale = v => mT + plotH - ((v - min) / (max - min)) * plotH;
+    const xStep = plotW / (labels.length - 1);
+    const xScale = i => mL + i * xStep;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
+
+    const nTicks = Math.round((max - min) / step);
+    for (let i = 0; i <= nTicks; i++) {
+      const v = min + i * step;
+      const y = yScale(v);
+      svg.appendChild(svgEl("line", { x1: mL, x2: width - mR, y1: y, y2: y, class: y === yScale(0) ? "baseline-line" : "gridline" }));
+      const t = svgEl("text", { x: mL - 8, y: y + 4, "text-anchor": "end", class: "axis-label" });
+      t.textContent = fmtInt(v);
+      svg.appendChild(t);
+    }
+    labels.forEach((lab, i) => {
+      const t = svgEl("text", { x: xScale(i), y: height - mB + 20, "text-anchor": "middle", class: "axis-label" });
+      t.textContent = lab;
+      svg.appendChild(t);
+    });
+
+    series.forEach(s => {
+      const pts = s.values.map((v, i) => `${xScale(i)},${yScale(v)}`).join(" ");
+      svg.appendChild(svgEl("polyline", { points: pts, fill: "none", stroke: s.color, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+    });
+
+    // hover columns
+    for (let i = 0; i < labels.length; i++) {
+      const rect = svgEl("rect", { x: xScale(i) - xStep / 2, y: mT, width: xStep, height: plotH, fill: "transparent" });
+      rect.addEventListener("mousemove", (evt) => {
+        const rows = series.map(s => `${s.name}: ${formatter(s.values[i])}`).join("<br>");
+        showTooltip(evt, `<strong>${labels[i]}</strong><br>${rows}`);
+      });
+      rect.addEventListener("mouseleave", hideTooltip);
+      svg.appendChild(rect);
+    }
+
+    series.forEach(s => {
+      s.values.forEach((v, i) => {
+        const c = svgEl("circle", { cx: xScale(i), cy: yScale(v), r: 4, fill: s.color, stroke: cssVar("--surface-1"), "stroke-width": 2 });
+        svg.appendChild(c);
+      });
+    });
+
+    container.appendChild(svg);
+    if (series.length > 1) legend(container, series);
+    addTableToggle(container, labels, series, formatter);
+  }
+
+  // ---------- Grouped / negative bar chart ----------
+  function renderBarChart(id, { labels, series, formatter }) {
+    const container = document.getElementById(id);
+    const width = 640, height = 300;
+    const mL = 56, mR = 16, mT = 16, mB = 30;
+    const plotW = width - mL - mR, plotH = height - mT - mB;
+    const allVals = series.flatMap(s => s.values);
+    const { min, max, step } = niceScale(Math.min(...allVals), Math.max(...allVals), 4);
+    const yScale = v => mT + plotH - ((v - min) / (max - min)) * plotH;
+    const zeroY = yScale(0);
+    const groupW = plotW / labels.length;
+    const barW = Math.min(24, (groupW - 16) / series.length);
+    const gap = 3;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
+
+    const nTicks = Math.round((max - min) / step);
+    for (let i = 0; i <= nTicks; i++) {
+      const v = min + i * step;
+      const y = yScale(v);
+      svg.appendChild(svgEl("line", { x1: mL, x2: width - mR, y1: y, y2: y, class: "gridline" }));
+      const t = svgEl("text", { x: mL - 8, y: y + 4, "text-anchor": "end", class: "axis-label" });
+      t.textContent = fmtInt(v);
+      svg.appendChild(t);
+    }
+
+    labels.forEach((lab, li) => {
+      const groupX = mL + li * groupW;
+      const totalBarsW = series.length * barW + (series.length - 1) * gap;
+      const startX = groupX + (groupW - totalBarsW) / 2;
+      series.forEach((s, si) => {
+        const v = s.values[li];
+        const x = startX + si * (barW + gap);
+        const y1 = yScale(v);
+        const y = Math.min(zeroY, y1), h = Math.max(Math.abs(y1 - zeroY), 1);
+        const rect = svgEl("rect", { x, y, width: barW, height: h, rx: 3, fill: s.color });
+        rect.addEventListener("mousemove", (evt) => showTooltip(evt, `<strong>${lab} / ${s.name}</strong><br>${formatter(v)}`));
+        rect.addEventListener("mouseleave", hideTooltip);
+        svg.appendChild(rect);
+      });
+      const t = svgEl("text", { x: groupX + groupW / 2, y: height - mB + 20, "text-anchor": "middle", class: "axis-label" });
+      t.textContent = lab;
+      svg.appendChild(t);
+    });
+
+    svg.appendChild(svgEl("line", { x1: mL, x2: width - mR, y1: zeroY, y2: zeroY, class: "baseline-line" }));
+    container.appendChild(svg);
+    if (series.length > 1) legend(container, series);
+    addTableToggle(container, labels, series, formatter);
+  }
+
+  // ---------- Horizontal stacked bar ----------
+  function renderStackedBar(id, { labels, series, formatter }) {
+    const container = document.getElementById(id);
+    const width = 640;
+    const rowH = 46, gapY = 34, mT = 10, mB = 30, mL = 12, mR = 12;
+    const height = mT + labels.length * rowH + (labels.length - 1) * gapY + mB;
+    const plotW = width - mL - mR;
+    const totals = labels.map((_, li) => series.reduce((sum, s) => sum + s.values[li], 0));
+    const maxTotal = Math.max(...totals);
+    const xScale = v => (v / maxTotal) * plotW;
+
+    const svg = svgEl("svg", { viewBox: `0 0 ${width} ${height}` });
+
+    labels.forEach((lab, li) => {
+      const y = mT + li * (rowH + gapY);
+      let cursor = 0;
+      const t = svgEl("text", { x: mL, y: y - 8, class: "axis-label" });
+      t.textContent = lab;
+      svg.appendChild(t);
+      series.forEach(s => {
+        const v = s.values[li];
+        const w = Math.max(xScale(v) - 2, 0);
+        const rect = svgEl("rect", { x: mL + xScale(cursor), y, width: w, height: rowH, rx: 3, fill: s.color });
+        rect.addEventListener("mousemove", (evt) => showTooltip(evt, `<strong>${lab} / ${s.name}</strong><br>${formatter(v)}`));
+        rect.addEventListener("mouseleave", hideTooltip);
+        svg.appendChild(rect);
+        cursor += v;
+      });
+      const totalLabel = svgEl("text", { x: mL + xScale(totals[li]) + 6, y: y + rowH / 2 + 4, class: "axis-label" });
+      totalLabel.textContent = "合計 " + formatter(totals[li]);
+      svg.appendChild(totalLabel);
+    });
+
+    container.appendChild(svg);
+    legend(container, series);
+    addTableToggle(container, labels, series, formatter);
+  }
+
+  // ================= DATA =================
+  const years5 = ["2022/3", "2023/3", "2024/3", "2025/3", "2026/3"];
+  const revenue = [2461317, 2726485, 2784878, 3037312, 3074505];
+  const ordinaryIncome = [212052, 120900, 90118, 193459, 230419];
+  const netIncome = [161880, -91948, 43806, 134996, 158793];
+  const comprehensiveIncome = [261502, 25192, 206181, 131466, 293277];
+  const roe = [10.3, -5.5, 2.5, 7.4, 8.0];
+  const equityRatio = [50.4, 48.1, 49.5, 46.3, 50.5];
+
+  const years2 = ["2025/3", "2026/3"];
+  const bsAssets = [
+    { name: "流動資産", color: cssVar("--series-1"), values: [1769448, 1865357] },
+    { name: "有形固定資産", color: cssVar("--series-2"), values: [920611, 961081] },
+    { name: "無形固定資産", color: cssVar("--series-3"), values: [930553, 917865] },
+    { name: "投資その他の資産", color: cssVar("--series-4"), values: [394602, 393640] },
+  ];
+  const bsLiabEq = [
+    { name: "流動負債", color: cssVar("--series-1"), values: [964608, 793143] },
+    { name: "固定負債", color: cssVar("--series-2"), values: [1136663, 1179153] },
+    { name: "純資産", color: cssVar("--series-3"), values: [1913944, 2165647] },
+  ];
+  const cf = [
+    { name: "営業CF", color: cssVar("--series-1"), values: [301489, 303104] },
+    { name: "投資CF", color: cssVar("--series-2"), values: [-381150, -106873] },
+    { name: "財務CF", color: cssVar("--series-3"), values: [144567, -245354] },
+  ];
+  const segRevenue = [
+    { name: "ヘルスケア", color: cssVar("--series-1"), values: [615901, 664146] },
+    { name: "住宅", color: cssVar("--series-2"), values: [1035860, 1077394] },
+    { name: "マテリアル", color: cssVar("--series-3"), values: [1368770, 1306240] },
+  ];
+  const segProfit = [
+    { name: "ヘルスケア", color: cssVar("--series-1"), values: [64026, 83452] },
+    { name: "住宅", color: cssVar("--series-2"), values: [95912, 99781] },
+    { name: "マテリアル", color: cssVar("--series-3"), values: [79905, 68321] },
+  ];
+
+  // ---------- Stat tiles ----------
+  const tiles = [
+    { label: "売上高", value: okuFmt(revenue[4]), prev: revenue[3], curr: revenue[4], unit: "amount" },
+    { label: "経常利益", value: okuFmt(ordinaryIncome[4]), prev: ordinaryIncome[3], curr: ordinaryIncome[4], unit: "amount" },
+    { label: "親会社株主に帰属する当期純利益", value: okuFmt(netIncome[4]), prev: netIncome[3], curr: netIncome[4], unit: "amount" },
+    { label: "ROE", value: pctFmt(roe[4]), prev: roe[3], curr: roe[4], unit: "pt" },
+    { label: "自己資本比率", value: pctFmt(equityRatio[4]), prev: equityRatio[3], curr: equityRatio[4], unit: "pt" },
+    { label: "従業員数", value: fmtInt(50352 === null ? 0 : 47895) + "人", prev: 50352, curr: 47895, unit: "count" },
+  ];
+  const tilesEl = document.getElementById("tiles");
+  tiles.forEach(t => {
+    const diff = t.curr - t.prev;
+    const rate = t.prev !== 0 ? (diff / Math.abs(t.prev)) * 100 : 0;
+    let deltaText, deltaClass;
+    if (t.unit === "pt") {
+      deltaText = (diff >= 0 ? "+" : "") + diff.toFixed(1) + "pt 前期比";
+      deltaClass = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
+    } else if (t.unit === "count") {
+      deltaText = (diff >= 0 ? "+" : "") + fmtInt(diff) + "人 前期比";
+      deltaClass = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
+    } else {
+      deltaText = (rate >= 0 ? "+" : "") + rate.toFixed(1) + "% 前期比";
+      deltaClass = rate > 0 ? "up" : rate < 0 ? "down" : "flat";
+    }
+    const div = document.createElement("div");
+    div.className = "tile";
+    div.innerHTML = `<div class="label">${t.label}</div><div class="value">${t.value}</div><div class="delta ${deltaClass}">${deltaText}</div>`;
+    tilesEl.appendChild(div);
+  });
+
+  // ---------- Segment table ----------
+  const segBody = document.getElementById("seg-table-body");
+  const segColors = [cssVar("--series-1"), cssVar("--series-2"), cssVar("--series-3")];
+  segRevenue.forEach((s, i) => {
+    const profitPrev = segProfit[i].values[0], profitCurr = segProfit[i].values[1];
+    const revPrev = s.values[0], revCurr = s.values[1];
+    const revRate = ((revCurr / revPrev - 1) * 100).toFixed(1);
+    const profitRate = ((profitCurr / profitPrev - 1) * 100).toFixed(1);
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><span class="seg-dot" style="background:${segColors[i]}"></span>${s.name}</td>
+      <td>${okuFmt(revPrev)}</td><td>${okuFmt(revCurr)}</td><td>${revRate >= 0 ? "+" : ""}${revRate}%</td>
+      <td>${okuFmt(profitPrev)}</td><td>${okuFmt(profitCurr)}</td><td>${profitRate >= 0 ? "+" : ""}${profitRate}%</td>`;
+    segBody.appendChild(tr);
+  });
+
+  // ---------- Render charts ----------
+  renderBarChart("chart-revenue", {
+    labels: years5,
+    series: [{ name: "売上高", color: cssVar("--series-1"), values: revenue.map(v => v / 100) }],
+    formatter: v => fmtInt(v) + "億円",
+  });
+  renderLineChart("chart-profit", {
+    labels: years5,
+    series: [
+      { name: "経常利益", color: cssVar("--series-1"), values: ordinaryIncome.map(v => v / 100) },
+      { name: "親会社株主に帰属する当期純利益", color: cssVar("--series-2"), values: netIncome.map(v => v / 100) },
+      { name: "包括利益", color: cssVar("--series-3"), values: comprehensiveIncome.map(v => v / 100) },
+    ],
+    formatter: v => fmtInt(v) + "億円",
+  });
+  renderLineChart("chart-roe", {
+    labels: years5,
+    series: [
+      { name: "ROE", color: cssVar("--series-1"), values: roe },
+      { name: "自己資本比率", color: cssVar("--series-2"), values: equityRatio },
+    ],
+    formatter: v => v.toFixed(1) + "%",
+  });
+  renderBarChart("chart-cf", {
+    labels: years2,
+    series: cf.map(s => ({ ...s, values: s.values.map(v => v / 100) })),
+    formatter: v => fmtInt(v) + "億円",
+  });
+  renderStackedBar("chart-bs-assets", {
+    labels: years2,
+    series: bsAssets.map(s => ({ ...s, values: s.values.map(v => v / 100) })),
+    formatter: v => fmtInt(v) + "億円",
+  });
+  renderStackedBar("chart-bs-liab", {
+    labels: years2,
+    series: bsLiabEq.map(s => ({ ...s, values: s.values.map(v => v / 100) })),
+    formatter: v => fmtInt(v) + "億円",
+  });
+  renderBarChart("chart-seg-rev", {
+    labels: years2,
+    series: segRevenue.map(s => ({ ...s, values: s.values.map(v => v / 100) })),
+    formatter: v => fmtInt(v) + "億円",
+  });
+  renderBarChart("chart-seg-profit", {
+    labels: years2,
+    series: segProfit.map(s => ({ ...s, values: s.values.map(v => v / 100) })),
+    formatter: v => fmtInt(v) + "億円",
+  });
+
+})();
+</script>
+</body>
+</html>
