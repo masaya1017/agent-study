@@ -13,12 +13,20 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-HEADERS = ["ID", "タスク名", "担当者", "期限", "状態", "優先度", "備考"]
-COLS = ["A", "B", "C", "D", "E", "F", "G"]
-STATUS_OPTIONS = ["未着手", "進行中", "完了", "保留"]
+HEADERS = [
+    "No.", "タスク", "優先度", "担当", "主なアウトプット",
+    "開始予定日", "終了予定日", "開始日", "終了日", "ステータス", "遅延", "備考",
+]
+COLS = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]
+STATUS_OPTIONS = ["未着手", "着手中", "継続中", "完了", "却下"]
 PRIORITY_OPTIONS = ["高", "中", "低"]
 
-_COL_WIDTHS = {"A": "6", "B": "45", "C": "18", "D": "12", "E": "10", "F": "8", "G": "45"}
+_COL_WIDTHS = {
+    "A": "6", "B": "45", "C": "12", "D": "12", "E": "30",
+    "F": "12", "G": "12", "H": "12", "I": "12", "J": "10", "K": "8", "L": "35",
+}
+_PRIORITY_COL = "C"
+_STATUS_COL = "J"
 
 
 def _col_of(ref):
@@ -118,10 +126,10 @@ def build_xlsx(tasks, title="タスク一覧"):
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <cols>{cols_xml}</cols>
 <sheetData>{"".join(rows_xml)}</sheetData>
-<autoFilter ref="A1:G{last_row}"/>
+<autoFilter ref="A1:{COLS[-1]}{last_row}"/>
 <dataValidations count="2">
-<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="E2:E{last_row}"><formula1>"{status_list}"</formula1></dataValidation>
-<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="F2:F{last_row}"><formula1>"{priority_list}"</formula1></dataValidation>
+<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="{_PRIORITY_COL}2:{_PRIORITY_COL}{last_row}"><formula1>"{priority_list}"</formula1></dataValidation>
+<dataValidation type="list" allowBlank="1" showInputMessage="1" showErrorMessage="1" sqref="{_STATUS_COL}2:{_STATUS_COL}{last_row}"><formula1>"{status_list}"</formula1></dataValidation>
 </dataValidations>
 </worksheet>'''
 
